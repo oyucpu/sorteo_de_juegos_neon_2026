@@ -423,6 +423,16 @@
     color:var(--ink-dim);
   }
   .copy-btn:disabled:hover{background:transparent; color:var(--ink-dim);}
+
+  /* ---------- nieve ---------- */
+  
+  #snow{
+    position:fixed; inset:0;
+    width:100%; height:100%;
+    pointer-events:none;  /* no bloquea los clics */
+    z-index:50;
+  }
+
 </style>
 </head>
 <body>
@@ -453,6 +463,9 @@
 </div>
 
 <footer>index.html · estructura pensada para añadir más juegos al array GAMES</footer>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
 
 <script>
   // ---- Añade más juegos aquí, siguiendo la misma estructura ----
@@ -662,6 +675,49 @@
 
   renderFilters();
   renderGrid();
+
+/*------Función de nieve------*/
+
+(function snow(){
+  // Respeta a quien tiene activada la opción de reducir animaciones
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const c = document.getElementById('snow');
+  const ctx = c.getContext('2d');
+  let w, h;
+  const flakes = [];
+
+  function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+  size();
+  addEventListener('resize', size);
+
+  for(let i = 0; i < 80; i++){        // 80 = cantidad de copos
+    flakes.push({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 2.2 + 0.8,   // tamaño
+      s: Math.random() * 0.7 + 0.3,   // velocidad de caída
+      d: Math.random() * 6.28         // fase del vaivén
+    });
+  }
+
+  (function frame(){
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(236,228,211,0.75)';  // color de los copos
+    flakes.forEach(f => {
+      f.y += f.s;
+      f.d += 0.012;
+      f.x += Math.sin(f.d) * 0.4;     // balanceo lateral
+      if(f.y > h + 5){ f.y = -5; f.x = Math.random() * w; }
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 6.283);
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  })();
+
+})();
+
 </script>
 
 </body>
