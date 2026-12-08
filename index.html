@@ -433,6 +433,25 @@
     z-index:50;
   }
 
+
+  /* ---------- Nieve acumulada sobre los paneles ---------- */
+  .card{position:relative;}
+  .snow-cap{
+    position:absolute; left:-2px; right:-2px; bottom:calc(100% - 3px);
+    height:calc(var(--snow, 0) * 0.34px);
+    background:linear-gradient(#ffffff, #dbe6f6);
+    border-radius:50% 50% 0 0 / 100% 100% 0 0;
+    box-shadow:0 0 10px rgba(255,255,255,0.3);
+    pointer-events:none;
+    transition:height .6s ease;
+  }
+  .snow-cap::before, .snow-cap::after{
+    content:""; position:absolute; bottom:0;
+    background:#f4f8ff;
+    border-radius:50% 50% 0 0 / 100% 100% 0 0;
+  }
+  .snow-cap::before{left:8%; width:26%; height:130%;}
+  .snow-cap::after{right:10%; width:32%; height:115%;}
 </style>
 </head>
 <body>
@@ -679,44 +698,92 @@
 // ------Función de nieve------
 
 (function snow(){
-  // Respeta a quien tiene activada la opción de reducir animaciones
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.getElementById('snow');
+    const ctx = c.getContext('2d');
+    let w, h, tick = 0;
+    const flakes = [];
+    const piles = new Map();   // título del juego -> nieve acumulada sobre su panel
+    const MAX_PILE = 40;       // máximo de nieve que se acumula en cada panel
+    const LAND_CHANCE = 0.5;   // probabilidad de que un copo se pose al llegar a un panel
+    let tops = [];
 
-  const c = document.getElementById('snow');
-  const ctx = c.getContext('2d');
-  let w, h;
-  const flakes = [];
+    function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+    size();
+    addEventListener('resize', size);
 
-  function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
-  size();
-  addEventListener('resize', size);
+    function setPile(card, v){
+      card._snow = v;
+      card.style.setProperty('--snow', v);
+    }
 
-  for(let i = 0; i < 80; i++){        // 80 = cantidad de copos
-    flakes.push({
-      x: Math.random() * innerWidth,
-      y: Math.random() * innerHeight,
-      r: Math.random() * 2.2 + 0.8,   // tamaño
-      s: Math.random() * 0.7 + 0.3,   // velocidad de caída
-      d: Math.random() * 6.28         // fase del vaivén
+    // Localiza los paneles visibles y les añade su "montón" de nieve
+    function readCards(){
+      tops = [];
+      document.querySelectorAll('.card').forEach(card => {
+        const r = card.getBoundingClientRect();
+        if(r.bottom < 0 || r.top > h) return;
+        if(!card.querySelector('.snow-cap')){
+          const cap = document.createElement('span');
+          cap.className = 'snow-cap';
+          card.appendChild(cap);
+        }
+        const key = (card.querySelector('h2') || card).textContent.trim();
+        const v = piles.get(key) || 0;
+        if(card._snow !== v) setPile(card, v);
+        tops.push({card, key, l: r.left + 4, r: r.right - 4, y: r.top});
+      });
+    }
+
+    // Al pulsar un panel (se abre el modal), su nieve se derrite
+    document.addEventListener('click', e => {
+      const card = e.target.closest('.card');
+      if(!card) return;
+      const key = (card.querySelector('h2') || card).textContent.trim();
+      piles.delete(key);
+      setPile(card, 0);
     });
-  }
 
-  (function frame(){
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(236,228,211,0.75)';  // color de los copos
-    flakes.forEach(f => {
-      f.y += f.s;
-      f.d += 0.012;
-      f.x += Math.sin(f.d) * 0.4;     // balanceo lateral
-      if(f.y > h + 5){ f.y = -5; f.x = Math.random() * w; }
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, 6.283);
-      ctx.fill();
-    });
-    requestAnimationFrame(frame);
+    for(let i = 0; i < 110; i++){
+      flakes.push({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        r: Math.random() * 2.2 + 0.8,
+        s: Math.random() * 0.7 + 0.3,
+        d: Math.random() * 6.28
+      });
+    }
+
+    (function frame(){
+      if(tick++ % 4 === 0) readCards();
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(236,228,211,0.75)';
+      flakes.forEach(f => {
+        const prev = f.y;
+        f.y += f.s;
+        f.d += 0.012;
+        f.x += Math.sin(f.d) * 0.4;
+
+        // ¿Ha llegado a la parte de arriba de un panel? Entonces se posa
+        for(const t of tops){
+          if(f.x > t.l && f.x < t.r && prev < t.y && f.y >= t.y){
+            if(Math.random() < LAND_CHANCE){
+              const n = Math.min(MAX_PILE, (piles.get(t.key) || 0) + 2);
+              piles.set(t.key, n);
+              setPile(t.card, n);
+              f.y = -5; f.x = Math.random() * w;
+            }
+            break;
+          }
+        }
+
+        if(f.y > h + 5){ f.y = -5; f.x = Math.random() * w; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, 6.283);
+        ctx.fill();
+      });
+      requestAnimationFrame(frame);
+    })();
   })();
-
-})();
 
 </script>
 
