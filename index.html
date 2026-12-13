@@ -452,16 +452,40 @@
   }
   .snow-cap::before{left:8%; width:26%; height:130%;}
   .snow-cap::after{right:10%; width:32%; height:115%;}
+
+  /* ---------- Navidad ---------- */
+  header .neon-glow{top:50px;}
+  .lights{position:absolute; top:0; left:0; right:0; height:36px; pointer-events:none; z-index:2;}
+  .lights svg{position:absolute; inset:0; width:100%; height:100%;}
+  .lights path{fill:none; stroke:rgba(231,228,247,0.22); stroke-width:1.2;}
+  .bulb{
+    position:absolute; width:8px; height:12px; margin-left:-4px;
+    border-radius:50% 50% 45% 45%;
+    background:var(--c);
+    box-shadow:0 0 10px 3px var(--c);
+    animation:twinkle 2.6s ease-in-out infinite;
+    animation-delay:var(--d);
+  }
+  .bulb::before{content:""; position:absolute; left:1.5px; right:1.5px; top:-4px; height:5px; background:#2a2b4d; border-radius:2px 2px 0 0;}
+  @keyframes twinkle{0%,100%{opacity:1;} 50%{opacity:0.35;}}
+  .xmas-line{margin-top:10px;}
+
+  .sleigh{position:fixed; top:14vh; left:0; font-size:30px; z-index:49; pointer-events:none; white-space:nowrap; transform:translateX(105vw); opacity:0; filter:drop-shadow(0 0 10px rgba(255,93,168,0.6));}
+  .sleigh.fly{animation:sleighFly 16s linear forwards;}
+  @keyframes sleighFly{0%{transform:translate(105vw,0); opacity:0;} 4%{opacity:.95;} 50%{transform:translate(45vw,-26px);} 96%{opacity:.95;} 100%{transform:translate(-320px,10px); opacity:0;}}
+  @media (prefers-reduced-motion:reduce){.bulb, .sleigh{animation:none;}}
 </style>
 </head>
 <body>
 
 <header>
+  <div class="lights" id="lights" aria-hidden="true"></div>
   <span class="neon-glow"></span>
-  <p class="eyebrow">sala arcade / colección personal</p>
+  <p class="eyebrow">sala arcade / colección personal · edición navideña 🎄</p>
   <h1>Pequeños mundos <em>encendidos</em> en la noche.</h1>
   <p class="sub">Una biblioteca de juegos narrativos, atmosféricos y de exploración — de los que se juegan a oscuras, con la pantalla como única luz de la habitación.</p>
   <div class="count-line">Juegos en la colección: <b id="countLabel">15</b></div>
+  <div class="count-line xmas-line" id="xmasLine"></div>
 </header>
 
 <div class="sort-bar">
@@ -481,7 +505,9 @@
   <div class="modal" id="modalContent"></div>
 </div>
 
-<footer>index.html · estructura pensada para añadir más juegos al array GAMES</footer>
+<footer>index.html · estructura pensada para añadir más juegos al array GAMES · 🎄 Feliz Navidad</footer>
+
+<div class="sleigh" id="sleigh" aria-hidden="true">🦌🦌🛷</div>
 
 <canvas id="snow" aria-hidden="true"></canvas>
 
@@ -694,6 +720,53 @@
 
   renderFilters();
   renderGrid();
+
+  // ---- Navidad: luces del encabezado ----
+  (function lights(){
+    const el = document.getElementById('lights');
+    const N = 14, W = 1200, A = W / N, cols = ['var(--pink)', 'var(--cyan)', 'var(--violet)', '#ffd166'];
+    let d = 'M0 3', k = 0, html = '';
+    for(let i = 0; i < N; i++){
+      d += ` Q${i * A + A / 2} 27 ${(i + 1) * A} 3`;
+      [.2, .5, .8].forEach(u => {
+        const x = (i + u) * A, y = 3 + 2 * (1 - u) * u * 24;
+        html += `<span class="bulb" style="left:${(x / W * 100).toFixed(2)}%; top:${y.toFixed(1)}px; --c:${cols[k % 4]}; --d:${((k * 0.37) % 2.6).toFixed(2)}s"></span>`;
+        k++;
+      });
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} 36" preserveAspectRatio="none"><path d="${d}"/></svg>` + html;
+  })();
+
+  // ---- Navidad: cuenta atrás ----
+  (function countdown(){
+    const el = document.getElementById('xmasLine');
+    const now = new Date();
+    const y = now.getFullYear();
+    const eve = new Date(y, 11, 24), today = new Date(y, now.getMonth(), now.getDate());
+    const days = Math.round((eve - today) / 86400000);
+    let msg;
+    if(days > 1) msg = `🎄 Faltan <b>${days}</b> días para Nochebuena`;
+    else if(days === 1) msg = '🎄 Mañana es <b>Nochebuena</b>';
+    else if(days === 0) msg = '🎄 <b>Hoy es Nochebuena</b>';
+    else if(now.getMonth() === 11 && now.getDate() === 25) msg = '🎄 <b>¡Feliz Navidad!</b>';
+    else msg = '✨ <b>Que la Navidad se alargue</b> un poco más';
+    el.innerHTML = msg;
+  })();
+
+  // ---- Navidad: el trineo pasa de vez en cuando ----
+  (function sleigh(){
+    const el = document.getElementById('sleigh');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const go = () => {
+      el.style.top = (8 + Math.random() * 22) + 'vh';
+      el.classList.remove('fly');
+      void el.offsetWidth;
+      el.classList.add('fly');
+    };
+    setTimeout(go, 6000);
+    setInterval(go, 45000);
+  })();
+
 
 // ------Función de nieve------
 
